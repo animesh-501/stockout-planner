@@ -1,0 +1,41 @@
+sku,name,category,unit_price,lead_time_weeks,source,pallet_qty
+SKU-001,Shed 4x6,Sheds,1052.64,3,Domestic plant,20
+SKU-002,Shed 6x8,Sheds,1123.17,8,Import,4
+SKU-003,Shed 7x7,Sheds,739.78,10,Import,24
+SKU-004,Shed 8x10,Sheds,844.44,9,Import,12
+SKU-005,Bin store low,Sheds,828.84,4,Domestic plant,6
+SKU-006,Bin store tall,Sheds,991.7,4,Domestic plant,6
+SKU-007,Tool tower,Sheds,741.82,6,Domestic plant,24
+SKU-008,Bike store,Sheds,488.94,9,Import,24
+SKU-009,Deck box 80 gal,Deck boxes,215.4,8,Import,6
+SKU-010,Deck box 120 gal,Deck boxes,104.45,10,Import,12
+SKU-011,Deck box 150 gal,Deck boxes,158.54,3,Domestic plant,24
+SKU-012,Deck box 230 gal,Deck boxes,106.59,11,Import,24
+SKU-013,Bench box 2-seat,Deck boxes,211.54,9,Import,6
+SKU-014,Bench box 3-seat,Deck boxes,153.45,3,Domestic plant,24
+SKU-015,Cushion box,Deck boxes,136.72,11,Import,20
+SKU-016,Side box,Deck boxes,99.63,11,Import,20
+SKU-017,Lounge chair,Patio furniture,333.5,4,Domestic plant,12
+SKU-018,Rocker,Patio furniture,74.51,9,Import,20
+SKU-019,Dining chair 4pk,Patio furniture,63.8,6,Domestic plant,24
+SKU-020,Dining table,Patio furniture,288.71,6,Domestic plant,12
+SKU-021,Side table,Patio furniture,102.14,5,Domestic plant,20
+SKU-022,Sofa set 4pc,Patio furniture,103.31,5,Domestic plant,6
+SKU-023,Cooler table,Patio furniture,155.1,11,Import,20
+SKU-024,Sun lounger,Patio furniture,200.27,5,Domestic plant,6
+SKU-025,Raised bed S,Garden planters,49.68,5,Domestic plant,6
+SKU-026,Raised bed L,Garden planters,32.78,10,Import,20
+SKU-027,Planter tall,Garden planters,78.78,6,Domestic plant,20
+SKU-028,Planter square,Garden planters,85.62,5,Domestic plant,24
+SKU-029,Rail planter,Garden planters,80.12,10,Import,4
+SKU-030,Herb table,Garden planters,39.95,3,Domestic plant,24
+SKU-031,Planter bench,Garden planters,94.35,10,Import,20
+SKU-032,Pot set 3pk,Garden planters,37.45,6,Domestic plant,6
+SKU-033,Cabinet base,Indoor storage,155.99,3,Domestic plant,4
+SKU-034,Cabinet tall,Indoor storage,146.84,10,Import,24
+SKU-035,Shelving 4-tier,Indoor storage,60.29,11,Import,20
+SKU-036,Shelving 5-tier,Indoor storage,71.4,10,Import,6
+SKU-037,Tote 27 gal 4pk,Indoor storage,87.38,3,Domestic plant,12
+SKU-038,Workbench,Indoor storage,59.39,11,Import,20
+SKU-039,Laundry sorter,Indoor storage,133.04,4,Domestic plant,4
+SKU-040,Drawer tower,Indoor storage,91.27,10,Import,24

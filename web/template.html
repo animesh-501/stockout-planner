@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Stockout planner</title>
+<meta name="claude:search" content="An interactive inventory planning tool on made-up data for a seasonal outdoor storage and furniture range. It ranks products by the chance of running out before a new order can arrive, suggests order quantities, re-plans with sliders for demand, supplier delay and service level, and shows forecast test results. White page with a yellow key figure, a ranked table and line charts.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#56606b,#a3adb8);--line:light-dark(#dfe3e8,#2c343d);--soft:light-dark(#f3f5f7,#1a2027);--key:#ffd84a;--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px 16px 56px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.08;margin:0;font-weight:700;max-width:21ch;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px}h3{font-size:16px;margin:0}p{margin:0;max-width:70ch}
+.mute{color:var(--mute);font-size:14px}.num{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600}
+button[aria-pressed=true],.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font-size:13px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><main>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:end}
+.slab{background:var(--key);color:#101418;padding:18px 20px;border-radius:4px}.slab b{display:block;font-size:44px;line-height:1.05}
+.side{display:grid;gap:10px}@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+  <div class="side"><h1 id="finding"></h1><p id="sub" class="mute"></p></div>
+  <div class="slab"><b id="atRisk" class="num"></b><span id="atRiskNote"></span></div>
+</header>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;background:var(--soft);padding:16px 20px;border-radius:8px;margin:20px 0 28px}
+.ctl label{display:grid;gap:2px;font-weight:600}.ctl output{float:right}.ctl input{width:100%;height:32px;accent-color:var(--blue)}
+.pre{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="ctl" aria-label="What if">
+  <div class="pre" id="presets"></div>
+  <label><span>Demand compared with forecast <output id="demandO" class="num"></output></span><input id="demand" type="range" min="-30" max="50" step="5"></label>
+  <label><span>Supplier delay <output id="delayO" class="num"></output></span><input id="delay" type="range" min="0" max="6" step="1"></label>
+  <label><span>Service target <output id="serviceO" class="num"></output></span><input id="service" type="range" min="80" max="99" step="1"></label>
+</section>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:8px}select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+table{width:100%;border-collapse:collapse}th{font-size:13px;color:var(--mute);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+td{padding:0 6px;height:46px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+#list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--soft)}#list tr[aria-selected=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink)}
+td button{all:unset;cursor:pointer;font-weight:600;line-height:1.2;display:block;padding:8px 0}td button:focus-visible{outline:3px solid var(--blue)}td small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.hi{color:var(--red);font-weight:700}.more{margin-top:12px;width:100%}
+.detail{display:grid;gap:18px}.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-block:1px solid var(--line);padding:12px 0}.facts b{display:block;font-size:20px;line-height:1.2}.facts input{width:100%;font-size:18px;font-weight:700;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 6px;height:44px}
+@media(max-width:520px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:4px 0 6px}.key i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tipbox{min-height:21px;font-size:14px;color:var(--mute)}
+</style>
+<section class="work">
+  <div>
+    <div class="bar"><div><h2>Act on these first</h2><p class="mute">Ranked by sales likely to be lost before a new order can arrive</p></div>
+      <select id="cat" aria-label="Category"></select></div>
+    <table id="list"><thead><tr><th>Product</th><th>Chance of running out</th><th>Sales at risk</th><th>Order now</th></tr></thead><tbody></tbody></table>
+    <button id="more" class="more"></button>
+  </div>
+  <div class="detail">
+    <div><h2 id="dName"></h2><p id="dWhy"></p></div>
+    <div class="facts num"><label class="mute">On hand<input id="onHand" type="number" min="0" step="1" inputmode="numeric"></label><div class="mute">On order<b id="fOrd"></b></div><div class="mute">Weeks to restock<b id="fLead"></b></div><div class="mute">Suggested order<b id="fQty"></b></div></div>
+    <div><h3>Expected stock, next 16 weeks</h3><div class="key"><span><i style="background:var(--blue)"></i>With the suggested order</span><span><i style="background:var(--orange)"></i>No new order</span></div><svg id="cStock" height="190" role="img" aria-label="Expected stock with and without the suggested order"></svg><div class="tipbox" id="tStock"></div></div>
+    <div><h3>Weekly sales and forecast</h3><div class="key"><span><i style="background:var(--mute)"></i>Actual sales</span><span><i style="background:var(--blue)"></i>Forecast, with its usual error range</span></div><svg id="cSales" height="180" role="img" aria-label="Weekly sales history and forecast"></svg><div class="tipbox" id="tSales"></div></div>
+  </div>
+</section>
+
+<style>
+.brief{border:2px solid var(--ink);border-radius:8px;padding:20px;margin:36px 0;display:grid;gap:12px}.brief .bar{margin:0}#briefOut{white-space:pre-wrap;max-width:78ch}#briefOut:empty{display:none}
+</style>
+<section class="brief">
+  <div class="bar"><div><h2>Planner's brief</h2><p class="mute">Claude explains the plan in plain English. Any number that isn't in the plan blocks the text.</p></div><button id="go" class="go">Write the brief</button></div>
+  <div id="briefOut" aria-live="polite"></div><p id="briefCheck" class="mute"></p>
+</section>
+
+<style>
+.proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 32px;border-top:1px solid var(--line);padding-top:28px}@media(max-width:860px){.proof{grid-template-columns:minmax(0,1fr)}}
+.err{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4em;gap:10px;align-items:center;margin-top:10px}.err i{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--mute)}.err .on{background:var(--blue)}.err b{font-variant-numeric:tabular-nums}
+ul{margin:8px 0 0;padding-left:20px;max-width:70ch}li{margin:4px 0}details{margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+</style>
+<section class="proof">
+  <div><h2 id="errH"></h2><p class="mute" id="errP"></p><div id="err"></div></div>
+  <div><h2 id="repH"></h2><p class="mute" id="repP"></p><div class="key"><span><i style="background:var(--blue)"></i>This tool</span><span><i style="background:var(--orange)"></i>Last year's sales plus fixed cover</span></div><svg id="cRep" height="230" role="img" aria-label="Share of demand met against average stock value"></svg><div class="tipbox" id="tRep"></div>
+    <details><summary>See the replay as a table</summary><div class="scroll"><table id="repT"><thead><tr><th>Setting</th><th>Average stock</th><th>Demand met</th><th>Lost sales</th></tr></thead><tbody></tbody></table></div></details></div>
+  <div><h2 id="fixH"></h2><ul id="fix"></ul></div>
+  <div><h2>What this doesn't cover</h2><ul><li>All sales, stock and prices are made up. The results show the method works on this sample, not what a real business would save.</li><li>The replay counts unmet demand as lost. Real customers sometimes wait or switch products.</li><li>Promotions are assumed to repeat last year's timing, because no future promotion calendar is loaded.</li><li>Plant capacity, container loads and minimum orders beyond a full pallet are not modeled.</li></ul></div>
+</section>
+</main>
+<script>/*PLANNER_JS*/</script>
+<script type="application/json" id="data">/*RESULTS_JSON*/</script>
+<script>{
+const R=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const n0=x=>Math.round(x).toLocaleString('en-US'),money=x=>x>=1e6?'$'+(x/1e6).toFixed(1)+'M':x>=1e4?'$'+Math.round(x/1e3)+'K':'$'+n0(x);
+const pc=x=>x>.99?'>99%':x<.01?'<1%':Math.round(x*100)+'%',p1=x=>(x*100).toFixed(1)+'%',wk=n=>n+(n===1?' week':' weeks');
+const day=(iso,w)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+7*w);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const LIMIT=.2,START={demand:0,delay:0,service:95,cat:'All',sel:null,all:false,stock:{}};
+const PRESETS=[['As forecast',{demand:0,delay:0}],['Early spring rush',{demand:25,delay:0}],['Supplier 3 weeks late',{demand:0,delay:3}],['Both at once',{demand:25,delay:3}]];
+let st={...START},plans=[],shown=[];
+const opts=()=>({service:st.service/100,demand:st.demand/100,delay:st.delay});
+
+function chart(id,tip,{series,n,x,marks=[],band,h,hover}){
+  const svg=$(id),W=svg.clientWidth||500,H=h,L=46,B=22,T=12,Rr=10,max=Math.max(1,...series.flatMap(s=>s.v.filter(v=>v!=null)),...(band?band.hi:[]));
+  const raw=max/3,p=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw),top=Math.ceil(max/step)*step;
+  const X=i=>L+i*(W-L-Rr)/(n-1),Y=v=>T+(1-v/top)*(H-T-B);
+  let s='';for(let v=0;v<=top+1e-9;v+=step)s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${top>=1e4?v/1e3+'K':n0(v)}</text>`;
+  const every=Math.ceil(n/Math.max(3,Math.floor((W-L)/90)));for(let i=0;i<n;i+=every)if(X(i)<W-24)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i?'middle':'start'}">${x(i)}</text>`;
+  if(band)s+=`<path fill="var(--blue)" opacity=".13" d="M${band.hi.map((v,i)=>X(i+band.at)+' '+Y(v)).join('L')}L${band.lo.map((v,i)=>X(i+band.at)+' '+Y(v)).reverse().join('L')}Z"/>`;
+  for(const m of marks)s+=`<line x1="${X(m.i)}" x2="${X(m.i)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(m.i)+(X(m.i)>W*.6?-6:6)}" y="${T+10}" text-anchor="${X(m.i)>W*.6?'end':'start'}">${m.t}</text>`;
+  for(const l of series){let d='',on=false;l.v.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+X(i)+' '+Y(v);on=true});s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}
+  svg.innerHTML=s+`<line id="${id}x" y1="${T}" y2="${H-B}" stroke="var(--ink)" opacity="0"/>`;
+  svg.onpointermove=e=>{const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(W-L-Rr)*(n-1)))),c=$(id+'x');c.setAttribute('x1',X(i));c.setAttribute('x2',X(i));c.setAttribute('opacity',.5);$(tip).textContent=hover(i)};
+  svg.onpointerleave=()=>{$(id+'x').setAttribute('opacity',0);$(tip).textContent=''};
+}
+function why(p){
+  const w=p.riskWeek==null?null:day(R.asOf,p.riskWeek);
+  if(p.order===0&&p.risk<LIMIT)return `Stock and open orders already cover the ${wk(p.lead+1)} a new order has to last. No order needed.`;
+  if(p.risk<LIMIT)return `Low risk before a new order lands, but stock is below the ${st.service}% target, so top it up with ${n0(p.order)} units.`;
+  return `The chance of running out is ${pc(p.risk)}, and the week of ${w} is the tightest. A new order takes ${wk(p.lead)}, so ${p.s.orders.length?'ask for open orders sooner':'look for stock elsewhere'} to cover the gap${p.order?', and order '+n0(p.order)+' units now for the weeks after':''}.`;
+}
+function detail(){
+  const p=plans.find(q=>q.s.sku===st.sel),s=p.s,N=16;
+  $('dName').textContent=s.name;$('dWhy').textContent=why(p);
+  if(document.activeElement!==$('onHand'))$('onHand').value=s.onHand;
+  $('fOrd').textContent=n0(s.orders.reduce((a,[q])=>a+q,0));$('fLead').textContent=p.lead;$('fQty').textContent=n0(p.order);
+  chart('cStock','tStock',{h:190,n:N,x:i=>day(R.asOf,i),series:[{v:p.withOrder.slice(0,N),c:'var(--blue)'},{v:p.without.slice(0,N),c:'var(--orange)'}],marks:p.order&&p.lead<N?[{i:p.lead,t:'New order lands'}]:[],hover:i=>`End of week of ${day(R.asOf,i)}: ${n0(p.withOrder[i])} with the order, ${n0(p.without[i])} without`});
+  const B=52,hist=s.hist.slice(-B),cv=R.cv[s.cat][0]*1.28,tot=B+p.fc.length;
+  chart('cSales','tSales',{h:180,n:tot,x:i=>day(R.asOf,i-B),band:{at:B,hi:p.fc.map(v=>v*(1+cv)),lo:p.fc.map(v=>Math.max(0,v*(1-cv)))},series:[{v:[...hist,...p.fc.map(()=>null)],c:'var(--mute)'},{v:[...hist.map(()=>null),...p.fc],c:'var(--blue)'}],hover:i=>i<B?`Week of ${day(R.asOf,i-B)}: ${n0(hist[i])} sold`:`Week of ${day(R.asOf,i-B)}: ${n0(p.fc[i-B])} forecast, usually ${n0(Math.max(0,p.fc[i-B]*(1-cv)))} to ${n0(p.fc[i-B]*(1+cv))}`});
+}
+function render(){
+  plans=R.skus.map(s=>{s={...s,onHand:st.stock[s.sku]??s.onHand};return{s,...Planner.plan(s,R.cv[s.cat],opts())}}).sort((a,b)=>b.valueAtRisk-a.valueAtRisk);
+  if(!st.sel)st.sel=plans[0].s.sku;
+  const pool=plans.filter(p=>st.cat==='All'||p.s.cat===st.cat),bad=plans.filter(p=>p.risk>=LIMIT),tot=plans.reduce((a,p)=>a+p.valueAtRisk,0);
+  $('finding').textContent=bad.length?`${bad.length} of ${plans.length} products could run out before new stock arrives`:'No product is likely to run out before new stock arrives';
+  $('sub').textContent=`Plan for the week of ${day(R.asOf,0)}. "Could run out" means a chance of ${LIMIT*100}% or more. Sample data, not a real company.`;
+  $('atRisk').textContent=money(tot);$('atRiskNote').textContent=`expected lost sales before a new order can arrive. Suggested orders: ${plans.filter(p=>p.order).length} products, ${money(plans.reduce((a,p)=>a+p.order*p.s.price,0))} at list price.`;
+  $('demandO').textContent=(st.demand>0?'+':'')+st.demand+'%';$('delayO').textContent=wk(st.delay);$('serviceO').textContent=st.service+'%';
+  for(const k of['demand','delay','service'])$(k).value=st[k];$('cat').value=st.cat;
+  $('presets').innerHTML=PRESETS.map(([t,o],i)=>`<button data-i="${i}" aria-pressed="${o.demand===st.demand&&o.delay===st.delay}">${t}</button>`).join('')+'<button data-i="reset">Reset</button>';
+  shown=st.all?pool:pool.slice(0,10);
+  $('list').tBodies[0].innerHTML=shown.map(p=>`<tr data-k="${p.s.sku}" aria-selected="${p.s.sku===st.sel}"><td><button>${esc(p.s.name)}<small>${esc(p.s.cat)}</small></button></td><td class="${p.risk>=LIMIT?'hi':''}">${pc(p.risk)}</td><td>${money(p.valueAtRisk)}</td><td>${p.order?n0(p.order):'None'}</td></tr>`).join('');
+  $('more').hidden=pool.length<=10;$('more').textContent=st.all?'Show the top 10':`Show all ${pool.length}`;
+  detail();
+}
+const clearBrief=()=>{$('briefOut').textContent='';$('briefCheck').textContent=''};
+function set(o){st={...st,...o};if('demand'in o||'delay'in o||'service'in o||'stock'in o)clearBrief();render()}
+for(const k of['demand','delay','service'])$(k).addEventListener('input',e=>set({[k]:+e.target.value}));
+$('cat').innerHTML=['All',...new Set(R.skus.map(s=>s.cat))].map(c=>`<option value="${esc(c)}">${c==='All'?'All categories':esc(c)}</option>`).join('');
+$('cat').addEventListener('change',e=>set({cat:e.target.value,all:false}));
+$('presets').addEventListener('click',e=>{const i=e.target.dataset.i;if(i==='reset')set({...START,sel:st.sel});else if(i)set(PRESETS[i][1])});
+$('list').tBodies[0].addEventListener('click',e=>{const k=e.target.closest('tr')?.dataset.k;if(k){set({sel:k});$('list').querySelector(`[data-k="${k}"] button`)?.focus({preventScroll:true})}});
+$('more').addEventListener('click',()=>set({all:!st.all}));
+$('onHand').addEventListener('input',e=>{const v=Math.max(0,Math.round(+e.target.value||0));set({stock:{...st.stock,[st.sel]:v}})});
+$('onHand').addEventListener('blur',()=>detail());
+addEventListener('claude:export',e=>e.detail.setRows('#list',plans.map(p=>({Product:p.s.name,Category:p.s.cat,'Chance of running out':pc(p.risk),'Sales at risk':money(p.valueAtRisk),'Order now':n0(p.order)}))));
+
+// ---- Brief: facts come from the plan, Claude only words them, and every number is checked.
+function facts(){
+  const top=plans.filter(p=>p.risk>=LIMIT).slice(0,5);
+  return [`Plan week: ${day(R.asOf,0)}`,`Scenario: demand ${st.demand>=0?'+':''}${st.demand}% against forecast, supplier delay ${wk(st.delay)}, service target ${st.service}%`,
+    `Products with a 20% or higher chance of running out: ${plans.filter(p=>p.risk>=LIMIT).length} of ${plans.length}`,`Expected lost sales before any new order can arrive: ${money(plans.reduce((a,p)=>a+p.valueAtRisk,0))}`,
+    ...top.map(p=>`${p.s.name}: ${pc(p.risk)} chance of running out, tightest week ${day(R.asOf,p.riskWeek)}, sales at risk ${money(p.valueAtRisk)}, order ${n0(p.order)} units, ${wk(p.lead)} to restock, open orders ${n0(p.s.orders.reduce((a,[q])=>a+q,0))} units`)];
+}
+const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,''));
+const strangers=(text,f)=>{const ok=new Set(numbers(f.join('\n')));return[...new Set(numbers(text).filter(x=>!ok.has(x)))]};
+function plain(){
+  const top=plans.filter(p=>p.risk>=LIMIT).slice(0,5);
+  return top.length?`Act on these first. Speed up open orders to cover the gap, and place the new order to cover the weeks after:\n`+top.map(p=>`• ${p.s.name}: ${n0(p.order)} units. ${pc(p.risk)} chance of running out, ${money(p.valueAtRisk)} of sales at risk.`).join('\n'):'No product needs urgent action in this scenario.';
+}
+$('go').addEventListener('click',async()=>{
+  const f=facts(),b=$('go'),key=JSON.stringify(f);b.disabled=true;$('briefOut').textContent='';$('briefCheck').textContent='Writing…';
+  const show=(t,c)=>{if(JSON.stringify(facts())!==key)return;$('briefOut').textContent=t;$('briefCheck').textContent=c};
+  try{
+    const sample=await Promise.race([window.claude?.use?.('sample')??null,new Promise(r=>setTimeout(r,15000,null))]);
+    if(!sample)show(plain(),'Claude is not available in this view, so this is the built-in summary.');
+    else{
+      const{text}=await sample(`You are helping a supply planner write a short brief for a Monday meeting with sales and purchasing.\nWrite 90 to 130 words of plain text: one opening sentence with the overall position, then the two or three most urgent products and what to do about each, then one question the team should settle.\nSales at risk are lost before a new order can arrive, so a new order does not save them: only faster open orders or stock from elsewhere can. The order quantity covers the weeks after that. Use only the facts below. Copy numbers exactly as written. Do not calculate, add up, round or invent any number or cause. Do not use numbered lists, headings or markdown.\n\nFACTS\n${f.join('\n')}`);
+      const bad=strangers(text,f);
+      if(bad.length)show(plain(),`Claude's draft was blocked because it used numbers that aren't in the plan (${bad.join(', ')}). This is the built-in summary instead.`);
+      else show(text.trim(),`Checked: all ${numbers(text).length} numbers in this brief match the plan.`);
+    }
+  }catch(e){show(plain(),'Claude could not write the brief just now, so this is the built-in summary.')}
+  if($('briefCheck').textContent==='Writing…')$('briefCheck').textContent='The plan changed while this was being written. Write the brief again.';
+  b.disabled=false;
+});
+
+// ---- Proof
+const S=R.scores,names={last_year:'Same week last year',smoothing:'Seasonal smoothing',forest:'Random forest',blend:'Blend (used here)'};
+$('errH').textContent=`Forecast error fell from ${p1(S.last_year.wape)} to ${p1(S.chosen.wape)}`;
+$('errP').textContent=`Average miss as a share of sales, on 2026 weeks the models never saw. The method was chosen using 2025 only.`;
+$('err').innerHTML=Object.keys(names).map(k=>`<div class="err"><span>${names[k]}</span><i class="${k==='blend'?'on':''}" style="width:${S[k].wape/S.last_year.wape*100}%"></i><b>${p1(S[k].wape)}</b></div>`).join('');
+const T=R.replay.tool,U=R.replay.rule;
+$('repH').textContent=`Same stock, ${Math.round((1-T.lost_value/U.lost_value)*100)}% fewer lost sales`;
+$('repP').textContent=`2026 replayed week by week. With about ${money(T.stock_value)} of stock, the tool met ${p1(T.fill)} of demand. Last year's sales plus two weeks of cover met ${p1(U.fill)}.`;
+const C=[['tool','var(--blue)',v=>Math.round(v*1000)/10+'% target'],['rule','var(--orange)',v=>wk(v)+' of cover']];
+$('repT').tBodies[0].innerHTML=C.flatMap(([k,,f])=>R.curve[k].map(q=>`<tr><td>${k==='tool'?'Tool':'Rule'}, ${f(q.level)}</td><td>${money(q.stock_value)}</td><td>${p1(q.fill)}</td><td>${money(q.lost_value)}</td></tr>`)).join('');
+function replay(){
+  const svg=$('cRep'),W=svg.clientWidth||500,H=230,L=46,B=40,X=v=>L+v/13e6*(W-L-12),Y=v=>10+(1-(v-.86)/.14)*(H-10-B);let s='';
+  for(const v of[.88,.92,.96,1])s+=`<line x1="${L}" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
+  for(const v of[0,4e6,8e6,12e6])s+=`<text x="${X(v)}" y="${H-20}" text-anchor="${v?'middle':'start'}">${v?'$'+v/1e6+'M':'$0'}</text>`;
+  s+=`<text x="${W-12}" y="${H-3}" text-anchor="end">Average stock held</text><text x="${L+4}" y="${Y(1)+16}">Demand met</text>`;
+  for(const[k,c,f]of C){const q=R.curve[k].filter(p=>p.stock_value<13e6);s+=`<path d="M${q.map(p=>X(p.stock_value)+' '+Y(p.fill)).join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`+q.map(p=>`<circle cx="${X(p.stock_value)}" cy="${Y(p.fill)}" r="5" fill="${c}" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(p.stock_value)}" cy="${Y(p.fill)}" r="14" fill="transparent" data-t="${k==='tool'?'Tool':'Rule'}, ${f(p.level)}: ${p1(p.fill)} of demand met with ${money(p.stock_value)} of stock"/>`).join('')}
+  svg.innerHTML=s;svg.onpointerover=e=>$('tRep').textContent=e.target.dataset.t||'';svg.onpointerleave=()=>$('tRep').textContent='';
+}
+const F=R.fixes,nf=Object.values(F).reduce((a,b)=>a+b,0);
+$('fixH').textContent=`${nf} data errors found and fixed first`;
+$('fix').innerHTML=[`${F.duplicate} duplicate rows removed`,`${F.missing} missing weeks filled from the weeks either side`,`${F.negative} negative sales replaced`,`${F.ten_times} entries about ten times too high replaced`,`${n0(R.rows)} raw rows checked. The errors were planted, and an automated test confirms that all of them, and nothing else, were caught.`].map(t=>`<li>${t}</li>`).join('');
+
+function start(d){if(d&&d.service)st={...START,...d};render();replay();let w=innerWidth;const ro=new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;detail();replay()}});ro.observe(document.body)}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script>
+</body></html>
