@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
-H = 20           # weeks ahead
+H = 26           # weeks ahead: longest lead (11) + delay slider (6) + typical import delay (3), with room
 STEP = 4         # weeks between forecast dates
 MODELS = ["last_year", "smoothing", "forest", "blend"]
 
