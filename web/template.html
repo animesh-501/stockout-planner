@@ -36,7 +36,7 @@ svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font-siz
 <section class="ctl" aria-label="What if">
   <div class="pre" id="presets"></div>
   <label><span>Demand compared with forecast <output id="demandO" class="num"></output></span><input id="demand" type="range" min="-30" max="50" step="5"></label>
-  <label><span>Supplier delay <output id="delayO" class="num"></output></span><input id="delay" type="range" min="0" max="6" step="1"></label>
+  <label><span>Extra supplier delay <output id="delayO" class="num"></output></span><input id="delay" type="range" min="0" max="6" step="1"></label>
   <label><span>Service target <output id="serviceO" class="num"></output></span><input id="service" type="range" min="80" max="99" step="1"></label>
 </section>
 
@@ -48,7 +48,7 @@ td{padding:0 6px;height:46px;border-bottom:1px solid var(--line);text-align:righ
 #list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--soft)}#list tr[aria-selected=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink)}
 td button{all:unset;cursor:pointer;font-weight:600;line-height:1.2;display:block;padding:8px 0}td button:focus-visible{outline:3px solid var(--blue)}td small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .hi{color:var(--red);font-weight:700}.more{margin-top:12px;width:100%}
-.detail{display:grid;gap:18px}.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-block:1px solid var(--line);padding:12px 0}.facts b{display:block;font-size:20px;line-height:1.2}.facts input{width:100%;font-size:18px;font-weight:700;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 6px;height:44px}
+.detail{display:grid;gap:18px}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-block:1px solid var(--line);padding:12px 0}.facts b{display:block;font-size:20px;line-height:1.2}.facts input{width:100%;font-size:18px;font-weight:700;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 6px;height:44px}
 @media(max-width:520px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:4px 0 6px}.key i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tipbox{min-height:21px;font-size:14px;color:var(--mute)}
@@ -62,8 +62,8 @@ td button{all:unset;cursor:pointer;font-weight:600;line-height:1.2;display:block
   </div>
   <div class="detail">
     <div><h2 id="dName"></h2><p id="dWhy"></p></div>
-    <div class="facts num"><label class="mute">On hand<input id="onHand" type="number" min="0" step="1" inputmode="numeric"></label><div class="mute">On order<b id="fOrd"></b></div><div class="mute">Weeks to restock<b id="fLead"></b></div><div class="mute">Suggested order<b id="fQty"></b></div></div>
-    <div><h3>Expected stock, next 16 weeks</h3><div class="key"><span><i style="background:var(--blue)"></i>With the suggested order</span><span><i style="background:var(--orange)"></i>No new order</span></div><svg id="cStock" height="190" role="img" aria-label="Expected stock with and without the suggested order"></svg><div class="tipbox" id="tStock"></div></div>
+    <div class="facts num"><label class="mute">On hand<input id="onHand" type="number" min="0" step="1" inputmode="numeric"></label><div class="mute">On order<b id="fOrd"></b></div><div class="mute">Weeks to restock<b id="fLead"></b></div><div class="mute">Suggested order<b id="fQty"></b></div><div class="mute">Supplier on time<b id="fOnTime"></b></div><div class="mute">Late by, when late<b id="fLate"></b></div></div>
+    <div><h3>Expected stock, next 16 weeks</h3><div class="key"><span><i style="background:var(--blue)"></i>With the suggested order</span><span><i style="background:var(--orange)"></i>No new order</span><span><i style="background:repeating-linear-gradient(90deg,var(--blue) 0 5px,transparent 5px 8px);opacity:.55"></i>With the order, if orders arrive late</span></div><svg id="cStock" height="190" role="img" aria-label="Expected stock with and without the suggested order"></svg><div class="tipbox" id="tStock"></div></div>
     <div><h3>Weekly sales and forecast</h3><div class="key"><span><i style="background:var(--mute)"></i>Actual sales</span><span><i style="background:var(--blue)"></i>Forecast, with its usual error range</span></div><svg id="cSales" height="180" role="img" aria-label="Weekly sales history and forecast"></svg><div class="tipbox" id="tSales"></div></div>
   </div>
 </section>
@@ -86,7 +86,7 @@ ul{margin:8px 0 0;padding-left:20px;max-width:70ch}li{margin:4px 0}details{margi
   <div><h2 id="repH"></h2><p class="mute" id="repP"></p><div class="key"><span><i style="background:var(--blue)"></i>This tool</span><span><i style="background:var(--orange)"></i>Last year's sales plus fixed cover</span></div><svg id="cRep" height="230" role="img" aria-label="Share of demand met against average stock value"></svg><div class="tipbox" id="tRep"></div>
     <details><summary>See the replay as a table</summary><div class="scroll"><table id="repT"><thead><tr><th>Setting</th><th>Average stock</th><th>Demand met</th><th>Lost sales</th></tr></thead><tbody></tbody></table></div></details></div>
   <div><h2 id="fixH"></h2><ul id="fix"></ul></div>
-  <div><h2>What this doesn't cover</h2><ul><li>All sales, stock and prices are made up. The results show the method works on this sample, not what a real business would save.</li><li>The replay counts unmet demand as lost. Real customers sometimes wait or switch products.</li><li>Promotions are assumed to repeat last year's timing, because no future promotion calendar is loaded.</li><li>Plant capacity, container loads and minimum orders beyond a full pallet are not modeled.</li></ul></div>
+  <div><h2>What this doesn't cover</h2><ul><li>All sales, stock and prices are made up. The results show the method works on this sample, not what a real business would save.</li><li>The replay counts unmet demand as lost. Real customers sometimes wait or switch products.</li><li>Promotions are assumed to repeat last year's timing, because no future promotion calendar is loaded.</li><li>Plant capacity, container loads and minimum orders beyond a full pallet are not modeled.</li><li>Each order is either on time or late by its supplier type's typical delay, independently of other orders. Nothing arrives early.</li></ul></div>
 </section>
 </main>
 <script>/*PLANNER_JS*/</script>
@@ -101,6 +101,7 @@ const LIMIT=.2,START={demand:0,delay:0,service:95,cat:'All',sel:null,all:false,s
 const PRESETS=[['As forecast',{demand:0,delay:0}],['Early spring rush',{demand:25,delay:0}],['Supplier 3 weeks late',{demand:0,delay:3}],['Both at once',{demand:25,delay:3}]];
 let st={...START},plans=[],shown=[];
 const opts=()=>({service:st.service/100,demand:st.demand/100,delay:st.delay});
+const rel=s=>R.suppliers[s.source];
 
 function chart(id,tip,{series,n,x,marks=[],band,h,hover}){
   const svg=$(id),W=svg.clientWidth||500,H=h,L=46,B=22,T=12,Rr=10,max=Math.max(1,...series.flatMap(s=>s.v.filter(v=>v!=null)),...(band?band.hi:[]));
@@ -110,7 +111,7 @@ function chart(id,tip,{series,n,x,marks=[],band,h,hover}){
   const every=Math.ceil(n/Math.max(3,Math.floor((W-L)/90)));for(let i=0;i<n;i+=every)if(X(i)<W-24)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i?'middle':'start'}">${x(i)}</text>`;
   if(band)s+=`<path fill="var(--blue)" opacity=".13" d="M${band.hi.map((v,i)=>X(i+band.at)+' '+Y(v)).join('L')}L${band.lo.map((v,i)=>X(i+band.at)+' '+Y(v)).reverse().join('L')}Z"/>`;
   for(const m of marks)s+=`<line x1="${X(m.i)}" x2="${X(m.i)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(m.i)+(X(m.i)>W*.6?-6:6)}" y="${T+10}" text-anchor="${X(m.i)>W*.6?'end':'start'}">${m.t}</text>`;
-  for(const l of series){let d='',on=false;l.v.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+X(i)+' '+Y(v);on=true});s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}
+  for(const l of series){let d='',on=false;l.v.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+X(i)+' '+Y(v);on=true});s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${l.dash?' stroke-dasharray="5 3" opacity=".55"':''}/>`}
   svg.innerHTML=s+`<line id="${id}x" y1="${T}" y2="${H-B}" stroke="var(--ink)" opacity="0"/>`;
   svg.onpointermove=e=>{const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(W-L-Rr)*(n-1)))),c=$(id+'x');c.setAttribute('x1',X(i));c.setAttribute('x2',X(i));c.setAttribute('opacity',.5);$(tip).textContent=hover(i)};
   svg.onpointerleave=()=>{$(id+'x').setAttribute('opacity',0);$(tip).textContent=''};
@@ -126,12 +127,13 @@ function detail(){
   $('dName').textContent=s.name;$('dWhy').textContent=why(p);
   if(document.activeElement!==$('onHand'))$('onHand').value=s.onHand;
   $('fOrd').textContent=n0(s.orders.reduce((a,[q])=>a+q,0));$('fLead').textContent=p.lead;$('fQty').textContent=n0(p.order);
-  chart('cStock','tStock',{h:190,n:N,x:i=>day(R.asOf,i),series:[{v:p.withOrder.slice(0,N),c:'var(--blue)'},{v:p.without.slice(0,N),c:'var(--orange)'}],marks:p.order&&p.lead<N?[{i:p.lead,t:'New order lands'}]:[],hover:i=>`End of week of ${day(R.asOf,i)}: ${n0(p.withOrder[i])} with the order, ${n0(p.without[i])} without`});
+  $('fOnTime').textContent=Math.round(p.onTime*100)+'%';$('fLate').textContent=wk(p.lateBy);
+  chart('cStock','tStock',{h:190,n:N,x:i=>day(R.asOf,i),series:[{v:p.withOrderLate.slice(0,N),c:'var(--blue)',dash:1},{v:p.withOrder.slice(0,N),c:'var(--blue)'},{v:p.without.slice(0,N),c:'var(--orange)'}],marks:p.order&&p.lead<N?[{i:p.lead,t:'New order lands'}]:[],hover:i=>`End of week of ${day(R.asOf,i)}: ${n0(p.withOrder[i])} with the order, ${n0(p.withOrderLate[i])} if orders arrive late, ${n0(p.without[i])} without`});
   const B=52,hist=s.hist.slice(-B),cv=R.cv[s.cat][0]*1.28,tot=B+p.fc.length;
   chart('cSales','tSales',{h:180,n:tot,x:i=>day(R.asOf,i-B),band:{at:B,hi:p.fc.map(v=>v*(1+cv)),lo:p.fc.map(v=>Math.max(0,v*(1-cv)))},series:[{v:[...hist,...p.fc.map(()=>null)],c:'var(--mute)'},{v:[...hist.map(()=>null),...p.fc],c:'var(--blue)'}],hover:i=>i<B?`Week of ${day(R.asOf,i-B)}: ${n0(hist[i])} sold`:`Week of ${day(R.asOf,i-B)}: ${n0(p.fc[i-B])} forecast, usually ${n0(Math.max(0,p.fc[i-B]*(1-cv)))} to ${n0(p.fc[i-B]*(1+cv))}`});
 }
 function render(){
-  plans=R.skus.map(s=>{s={...s,onHand:st.stock[s.sku]??s.onHand};return{s,...Planner.plan(s,R.cv[s.cat],opts())}}).sort((a,b)=>b.valueAtRisk-a.valueAtRisk);
+  plans=R.skus.map(s=>{s={...s,onHand:st.stock[s.sku]??s.onHand};return{s,...Planner.plan(s,R.cv[s.cat],opts(),rel(s))}}).sort((a,b)=>b.valueAtRisk-a.valueAtRisk);
   if(!st.sel)st.sel=plans[0].s.sku;
   const pool=plans.filter(p=>st.cat==='All'||p.s.cat===st.cat),bad=plans.filter(p=>p.risk>=LIMIT),tot=plans.reduce((a,p)=>a+p.valueAtRisk,0);
   $('finding').textContent=bad.length?`${bad.length} of ${plans.length} products could run out before new stock arrives`:'No product is likely to run out before new stock arrives';
@@ -160,9 +162,9 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',plans.map(p=>({Prod
 // ---- Brief: facts come from the plan, Claude only words them, and every number is checked.
 function facts(){
   const top=plans.filter(p=>p.risk>=LIMIT).slice(0,5);
-  return [`Plan week: ${day(R.asOf,0)}`,`Scenario: demand ${st.demand>=0?'+':''}${st.demand}% against forecast, supplier delay ${wk(st.delay)}, service target ${st.service}%`,
+  return [`Plan week: ${day(R.asOf,0)}`,`Scenario: demand ${st.demand>=0?'+':''}${st.demand}% against forecast, extra supplier delay ${wk(st.delay)}, service target ${st.service}%`,
     `Products with a 20% or higher chance of running out: ${plans.filter(p=>p.risk>=LIMIT).length} of ${plans.length}`,`Expected lost sales before any new order can arrive: ${money(plans.reduce((a,p)=>a+p.valueAtRisk,0))}`,
-    ...top.map(p=>`${p.s.name}: ${pc(p.risk)} chance of running out, tightest week ${day(R.asOf,p.riskWeek)}, sales at risk ${money(p.valueAtRisk)}, order ${n0(p.order)} units, ${wk(p.lead)} to restock, open orders ${n0(p.s.orders.reduce((a,[q])=>a+q,0))} units`)];
+    ...top.map(p=>`${p.s.name}: ${pc(p.risk)} chance of running out, tightest week ${day(R.asOf,p.riskWeek)}, sales at risk ${money(p.valueAtRisk)}, order ${n0(p.order)} units, ${wk(p.lead)} to restock, open orders ${n0(p.s.orders.reduce((a,[q])=>a+q,0))} units, supplier on time ${Math.round(p.onTime*100)}% of the time and ${wk(p.lateBy)} late when late`)];
 }
 const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,''));
 const strangers=(text,f)=>{const ok=new Set(numbers(f.join('\n')));return[...new Set(numbers(text).filter(x=>!ok.has(x)))]};
@@ -193,16 +195,25 @@ $('errH').textContent=`Forecast error fell from ${p1(S.last_year.wape)} to ${p1(
 $('errP').textContent=`Average miss as a share of sales, on 2026 weeks the models never saw. The method was chosen using 2025 only.`;
 $('err').innerHTML=Object.keys(names).map(k=>`<div class="err"><span>${names[k]}</span><i class="${k==='blend'?'on':''}" style="width:${S[k].wape/S.last_year.wape*100}%"></i><b>${p1(S[k].wape)}</b></div>`).join('');
 const T=R.replay.tool,U=R.replay.rule;
-$('repH').textContent=`Same stock, ${Math.round((1-T.lost_value/U.lost_value)*100)}% fewer lost sales`;
-$('repP').textContent=`2026 replayed week by week. With about ${money(T.stock_value)} of stock, the tool met ${p1(T.fill)} of demand. Last year's sales plus two weeks of cover met ${p1(U.fill)}.`;
+// Compare at equal stock: the tool's curve read at the stock the rule holds. The headline follows the result.
+const E=R.replay.equalStock,rule=`Last year's sales plus ${wk(R.replay.ruleCover)} of cover`;
+if(E){
+  const cut=Math.round((1-E.lost_value/U.lost_value)*100);
+  $('repH').textContent=cut>0?`At the same stock, ${cut}% fewer lost sales`:cut<0?`At the same stock, ${-cut}% more lost sales`:'At the same stock, about the same lost sales';
+  $('repP').textContent=`2026 replayed week by week, with the same late deliveries for both methods. ${rule} held ${money(U.stock_value)} of stock, met ${p1(U.fill)} of demand and lost ${money(U.lost_value)} of sales. With the same stock, the tool's curve meets ${p1(E.fill)} and loses ${money(E.lost_value)}. At its 95% target the tool holds ${money(T.stock_value)} and meets ${p1(T.fill)}.`;
+}else{
+  $('repH').textContent='The tool and the rule could not be compared at the same stock';
+  $('repP').textContent=`2026 replayed week by week. ${rule} held ${money(U.stock_value)} of stock, outside the range the tool's settings cover, so the two are not compared head to head.`;
+}
 const C=[['tool','var(--blue)',v=>Math.round(v*1000)/10+'% target'],['rule','var(--orange)',v=>wk(v)+' of cover']];
 $('repT').tBodies[0].innerHTML=C.flatMap(([k,,f])=>R.curve[k].map(q=>`<tr><td>${k==='tool'?'Tool':'Rule'}, ${f(q.level)}</td><td>${money(q.stock_value)}</td><td>${p1(q.fill)}</td><td>${money(q.lost_value)}</td></tr>`)).join('');
 function replay(){
-  const svg=$('cRep'),W=svg.clientWidth||500,H=230,L=46,B=40,X=v=>L+v/13e6*(W-L-12),Y=v=>10+(1-(v-.86)/.14)*(H-10-B);let s='';
-  for(const v of[.88,.92,.96,1])s+=`<line x1="${L}" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
+  const svg=$('cRep'),W=svg.clientWidth||500,H=230,L=46,B=40,X=v=>L+v/13e6*(W-L-12),Y=v=>10+(1-(v-.8)/.2)*(H-10-B);let s='';
+  for(const v of[.8,.85,.9,.95,1])s+=`<line x1="${L}" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
   for(const v of[0,4e6,8e6,12e6])s+=`<text x="${X(v)}" y="${H-20}" text-anchor="${v?'middle':'start'}">${v?'$'+v/1e6+'M':'$0'}</text>`;
   s+=`<text x="${W-12}" y="${H-3}" text-anchor="end">Average stock held</text><text x="${L+4}" y="${Y(1)+16}">Demand met</text>`;
   for(const[k,c,f]of C){const q=R.curve[k].filter(p=>p.stock_value<13e6);s+=`<path d="M${q.map(p=>X(p.stock_value)+' '+Y(p.fill)).join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`+q.map(p=>`<circle cx="${X(p.stock_value)}" cy="${Y(p.fill)}" r="5" fill="${c}" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(p.stock_value)}" cy="${Y(p.fill)}" r="14" fill="transparent" data-t="${k==='tool'?'Tool':'Rule'}, ${f(p.level)}: ${p1(p.fill)} of demand met with ${money(p.stock_value)} of stock"/>`).join('')}
+  if(E)s+=`<circle cx="${X(E.stock_value)}" cy="${Y(E.fill)}" r="6" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><circle cx="${X(E.stock_value)}" cy="${Y(E.fill)}" r="14" fill="transparent" data-t="Tool at the rule's stock: ${p1(E.fill)} of demand met with ${money(E.stock_value)} of stock"/>`;
   svg.innerHTML=s;svg.onpointerover=e=>$('tRep').textContent=e.target.dataset.t||'';svg.onpointerleave=()=>$('tRep').textContent='';
 }
 const F=R.fixes,nf=Object.values(F).reduce((a,b)=>a+b,0);

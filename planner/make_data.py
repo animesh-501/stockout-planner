@@ -1,4 +1,4 @@
-"""Create made-up sales, stock and purchase-order data for a seasonal outdoor range.
+"""Create made-up sales, stock, purchase-order and delivery data for a seasonal outdoor range.
 
 Nothing here comes from a real company. Errors are planted on purpose so the
 data checks in checks.py have something real to find.
@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 SEED = 7
+DELIVERY_SEED = 11   # separate generator, so adding deliveries leaves the other files unchanged
 WEEKS = pd.date_range("2022-01-03", "2026-12-07", freq="W-MON")
 OUT = Path(__file__).resolve().parent.parent / "data"
 
@@ -26,6 +27,31 @@ NAMES = {
     "Garden planters": ["Raised bed S", "Raised bed L", "Planter tall", "Planter square", "Rail planter", "Herb table", "Planter bench", "Pot set 3pk"],
     "Indoor storage": ["Cabinet base", "Cabinet tall", "Shelving 4-tier", "Shelving 5-tier", "Tote 27 gal 4pk", "Workbench", "Laundry sorter", "Drawer tower"],
 }
+
+# Made-up supplier reliability: share of orders on time, then how late the late ones are.
+# Domestic plant: late ones 1-2 weeks (median 1). Import: late ones 1-6 weeks (median 3).
+RELIABILITY = {
+    "Domestic plant": (0.90, [1, 2], [0.7, 0.3]),
+    "Import":         (0.75, [1, 2, 3, 4, 5, 6], [0.10, 0.15, 0.30, 0.20, 0.15, 0.10]),
+}
+
+
+def weeks_late(source, rng, size):
+    """Draw how many weeks late each order is (0 = on time), using the made-up rates."""
+    on_time, late, probs = RELIABILITY[source]
+    return np.where(rng.random(size) < on_time, 0, rng.choice(late, size, p=probs))
+
+
+def deliveries(skus, rng):
+    """Past deliveries: about one order every 4 weeks per SKU, each arriving on time or late."""
+    rows = []
+    for s in skus.itertuples():
+        for o in range(int(rng.integers(0, 4)), len(WEEKS), 4):
+            promised = o + s.lead_time_weeks
+            arrived = promised + int(weeks_late(s.source, rng, 1)[0])
+            if arrived < len(WEEKS):          # only deliveries that have already arrived
+                rows.append((s.sku, s.source, WEEKS[o].date(), WEEKS[promised].date(), WEEKS[arrived].date()))
+    return pd.DataFrame(rows, columns=["sku", "source", "order_week", "promised_week", "arrived_week"])
 
 
 def build():
@@ -104,6 +130,7 @@ def build():
     skus.to_csv(OUT / "skus.csv", index=False)
     stock.to_csv(OUT / "stock.csv", index=False)
     pos.to_csv(OUT / "open_orders.csv", index=False)
+    deliveries(skus, np.random.default_rng(DELIVERY_SEED)).to_csv(OUT / "deliveries.csv", index=False)
 
 
 if __name__ == "__main__":
